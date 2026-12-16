@@ -1,0 +1,429 @@
+<!-- ... existing code ... -->
+        <!-- Botones Exportar Respaldo -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportHistoryCSV()" class="py-2.5 px-3 rounded-xl bg-cardbg border border-borderdim hover:border-usdt/50 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 transition active:scale-95">
+            <svg class="w-3.5 h-3.5 text-usdt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Exportar CSV
+          </button>
+          <button onclick="exportHistoryJSON()" class="py-2.5 px-3 rounded-xl bg-cardbg border border-borderdim hover:border-binance/50 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 transition active:scale-95">
+            <svg class="w-3.5 h-3.5 text-binance" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Exportar JSON
+          </button>
+        </div>
+
+        <!-- Botón Sincronizar 60D Binance Klines -->
+        <button id="btn-sync-klines" onclick="syncBinance60DKlines(true)" class="w-full py-2.5 px-3 rounded-xl bg-binance/10 border border-binance/30 hover:bg-binance/20 text-xs font-bold text-binance flex items-center justify-center gap-2 transition active:scale-[0.99]">
+          <svg id="icon-sync-klines" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+          </svg>
+          Sincronizar 60D Reales (Binance BTC &amp; BNB)
+        </button>
+
+        <!-- Lista cronológica de los últimos 60 días -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Registros Diarios</h3>
+            <span id="history-count" class="text-[11px] text-slate-500">0 / 60 días</span>
+          </div>
+          <div id="history-list" class="space-y-2">
+            <!-- Tarjetas generadas dinámicamente -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- PESTAÑA 4: AUTOMATIZACIÓN GITHUB      -->
+      <!-- ===================================== -->
+      <section id="tab-auto" class="hidden tab-fade space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Automatización 60D</h2>
+          <p class="text-xs text-slate-400">Actualiza <code class="text-binance">historial.json</code> gratis cada día con GitHub Actions</p>
+        </div>
+
+        <div class="rounded-2xl bg-cardbg border border-borderdim p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-usdt">Pasos rápidos (desde el teléfono)</h3>
+          <ol class="text-xs text-slate-300 space-y-2 list-decimal list-inside leading-relaxed">
+            <li>Sube <code class="text-white">cambiocrypto-ve.html</code> (o renombrado a <code class="text-white">index.html</code>) a un repositorio de <strong>GitHub</strong>.</li>
+            <li>En tu repo, crea el archivo <code class="text-binance">.github/workflows/actualizar-historial.yml</code>.</li>
+            <li>Pega el código YAML de abajo y guarda los cambios.</li>
+            <li>Activa <strong>GitHub Pages</strong> en <em>Settings → Pages</em>. Cada día se actualizará <code class="text-white">historial.json</code> automáticamente y la app lo leerá al abrir.</li>
+          </ol>
+        </div>
+
+        <div class="rounded-2xl bg-cardbg border border-borderdim overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-borderdim flex items-center justify-between bg-appbg/60">
+            <span class="text-[11px] font-bold text-slate-300 truncate">.github/workflows/actualizar-historial.yml</span>
+            <button onclick="copyWorkflowYaml()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-binance text-slate-950 hover:bg-amber-400 transition active:scale-95 shrink-0">
+              Copiar YAML
+            </button>
+          </div>
+          <pre id="workflow-yaml" class="p-3.5 text-[10px] leading-relaxed text-emerald-300 bg-[#070a0f] overflow-x-auto font-mono">name: Actualizar Historial 60D
+
+on:
+  schedule:
+    # Ejecuta todos los días a las 22:00 UTC (6:00 PM VE)
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Consultar tasas y actualizar historial.json
+        run: |
+          node -e "
+            const fs = require('fs');
+            async function run() {
+              const [bcvRes, parRes, eurRes, btcRes, bnbRes] = await Promise.all([
+                fetch('https://ve.dolarapi.com/v1/dolares/oficial').then(r =&gt; r.json()),
+                fetch('https://ve.dolarapi.com/v1/dolares/paralelo').then(r =&gt; r.json()),
+                fetch('https://ve.dolarapi.com/v1/euros/oficial').then(r =&gt; r.json()),
+                fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT').then(r =&gt; r.json()),
+                fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BNBUSDT').then(r =&gt; r.json()),
+              ]);
+              const file = 'historial.json';
+              let list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+              const date = new Date().toISOString().split('T')[0];
+              const entry = {
+                date,
+                bcv: Number(bcvRes.promedio),
+                eur: Number(eurRes.promedio),
+                usdt: Number(parRes.promedio),
+                btc: Number(btcRes.lastPrice),
+                bnb: Number(bnbRes.lastPrice),
+                isReal: true,
+                source: 'GH-AUTO'
+              };
+              const i = list.findIndex(x =&gt; x.date === date);
+              if (i &gt;= 0) list[i] = entry; else list.push(entry);
+              list = list.sort((a, b) =&gt; a.date.localeCompare(b.date)).slice(-60);
+              fs.writeFileSync(file, JSON.stringify(list, null, 2));
+            }
+            run();
+          "
+
+      - name: Guardar cambios
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add historial.json
+          git diff --staged --quiet || git commit -m "chore: actualizar historial.json"
+          git push</pre>
+        </div>
+
+        <button onclick="tryLoadExternalHistory(true)" class="w-full py-3 rounded-2xl bg-cardbg border border-borderdim hover:border-usdt/50 text-xs font-bold text-usdt transition active:scale-[0.98]">
+          ↻ Probar lectura de ./historial.json ahora
+        </button>
+      </section>
+
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR FIJA -->
+    <nav class="absolute bottom-0 left-0 right-0 z-30 bg-appbg/95 backdrop-blur-lg border-t border-borderdim px-1.5 py-2 flex items-center justify-around">
+      <button data-tab="monitor" onclick="switchTab('monitor')" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-binance bg-binance/10 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+        </svg>
+        <span class="text-[10px] font-semibold">Monitor</span>
+      </button>
+
+      <button data-tab="calculadora" onclick="switchTab('calculadora')" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-slate-400 hover:text-white transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>
+        </svg>
+        <span class="text-[10px] font-semibold">Calculadora</span>
+      </button>
+
+      <button data-tab="historial" onclick="switchTab('historial')" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-slate-400 hover:text-white transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+        </svg>
+        <span class="text-[10px] font-semibold">Historial</span>
+      </button>
+
+      <button data-tab="auto" onclick="switchTab('auto')" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-slate-400 hover:text-white transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/>
+        </svg>
+        <span class="text-[10px] font-semibold">Auto</span>
+      </button>
+    </nav>
+<!-- ... existing code ... -->
+    // =========================================================================
+    // CONFIGURACIÓN, ENDPOINTS PÚBLICOS Y CLAVES DE LOCALSTORAGE
+    // =========================================================================
+    const API_BCV = 'https://ve.dolarapi.com/v1/dolares/oficial';
+    const API_PARALELO = 'https://ve.dolarapi.com/v1/dolares/paralelo';
+    const API_EURO = 'https://ve.dolarapi.com/v1/euros/oficial';
+    const API_BINANCE_BTC = 'https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT';
+    const API_BINANCE_BNB = 'https://api.binance.com/api/v3/ticker/24hr?symbol=BNBUSDT';
+    const API_KLINES_BTC = 'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=60';
+    const API_KLINES_BNB = 'https://api.binance.com/api/v3/klines?symbol=BNBUSDT&interval=1d&limit=60';
+
+    const STORAGE_KEY_RATES = 'cambiocrypto_ve_rates_v2';
+<!-- ... existing code ... -->
+    // =========================================================================
+    // CONEXIÓN EN TIEMPO REAL CON APIs PÚBLICAS (SIN API KEY)
+    // =========================================================================
+    async function fetchAllLiveRates(isManual = false) {
+      const icon = document.getElementById('icon-refresh');
+      if (icon) icon.classList.add('animate-spin-fast');
+
+      let okBcv = false;
+      let okPar = false;
+      let okEuro = false;
+      let okBtc = false;
+      let okBnb = false;
+
+      // Ejecutar peticiones en paralelo con timeout de seguridad
+      const fetchWithTimeout = (url, ms = 8000) => {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), ms);
+        return fetch(url, { signal: controller.signal, cache: 'no-store' })
+          .finally(() => clearTimeout(t));
+      };
+
+      const [resBcv, resPar, resEuro, resBtc, resBnb] = await Promise.allSettled([
+        fetchWithTimeout(API_BCV).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+        fetchWithTimeout(API_PARALELO).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+        fetchWithTimeout(API_EURO).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+        fetchWithTimeout(API_BINANCE_BTC).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+        fetchWithTimeout(API_BINANCE_BNB).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      ]);
+
+      // 1. Dólar BCV
+      if (resBcv.status === 'fulfilled' && resBcv.value && Number(resBcv.value.promedio) > 0) {
+        currentRates.bcv = Number(resBcv.value.promedio);
+        okBcv = true;
+      }
+
+      // 2. USDT / Paralelo
+      if (resPar.status === 'fulfilled' && resPar.value && Number(resPar.value.promedio) > 0) {
+        if (!currentRates.usdtManual) currentRates.usdt = Number(resPar.value.promedio);
+        okPar = true;
+      }
+
+      // 3. Euro BCV
+      if (resEuro.status === 'fulfilled' && resEuro.value && Number(resEuro.value.promedio) > 0) {
+        currentRates.eur = Number(resEuro.value.promedio);
+        okEuro = true;
+      }
+
+      // 4. Bitcoin (Binance Spot)
+      if (resBtc.status === 'fulfilled' && resBtc.value && Number(resBtc.value.lastPrice) > 0) {
+        currentRates.btc = Number(resBtc.value.lastPrice);
+        currentRates.btcChange24h = Number(resBtc.value.priceChangePercent || 0);
+        okBtc = true;
+      }
+
+      // 5. BNB (Binance Spot)
+      if (resBnb.status === 'fulfilled' && resBnb.value && Number(resBnb.value.lastPrice) > 0) {
+        currentRates.bnb = Number(resBnb.value.lastPrice);
+        currentRates.bnbChange24h = Number(resBnb.value.priceChangePercent || 0);
+        okBnb = true;
+      }
+
+      const okCount = [okBcv, okPar, okEuro, okBtc, okBnb].filter(Boolean).length;
+      if (okCount === 5) {
+        currentRates.sourceStatus = 'live';
+      } else if (okCount > 0) {
+        currentRates.sourceStatus = 'partial';
+      } else {
+        currentRates.sourceStatus = 'offline';
+      }
+
+      if (okCount > 0) {
+        currentRates.updatedAt = new Date().toISOString();
+        persistRates();
+        saveTodayToHistory(false, true, 'REAL');
+      }
+
+      renderRates();
+      recalculateFrom(activeCalcField);
+
+      if (icon) setTimeout(() => icon.classList.remove('animate-spin-fast'), 300);
+
+      if (isManual) {
+        if (currentRates.sourceStatus === 'live') {
+          showToast('Precios actualizados en vivo');
+        } else if (currentRates.sourceStatus === 'partial') {
+          showToast('Actualización parcial (algunas APIs sin respuesta)');
+        } else {
+          showToast('Sin conexión: mostrando caché local');
+        }
+      }
+    }
+
+    // Descarga e integra los últimos 60 días reales de BTC y BNB desde Binance Klines
+    async function syncBinance60DKlines(showNotification = false) {
+      const icon = document.getElementById('icon-sync-klines');
+      if (icon) icon.classList.add('animate-spin-fast');
+
+      try {
+        const [resBtc, resBnb] = await Promise.all([
+          fetch(API_KLINES_BTC, { cache: 'no-store' }),
+          fetch(API_KLINES_BNB, { cache: 'no-store' })
+        ]);
+        if (!resBtc.ok || !resBnb.ok) throw new Error('Binance klines HTTP error');
+
+        const [btcKlines, bnbKlines] = await Promise.all([resBtc.json(), resBnb.json()]);
+        const map = new Map(rateHistory.map(item => [item.date, { ...item }]));
+
+        const mergeKlines = (klines, key) => {
+          klines.forEach(k => {
+            const dateStr = new Date(Number(k[0])).toISOString().split('T')[0];
+            const closePrice = Number(Number(k[4]).toFixed(2));
+            const existing = map.get(dateStr) || {
+              date: dateStr,
+              bcv: Number(currentRates.bcv.toFixed(2)),
+              eur: Number(currentRates.eur.toFixed(2)),
+              usdt: Number(currentRates.usdt.toFixed(2)),
+              btc: closePrice,
+              bnb: Number(currentRates.bnb.toFixed(2)),
+              isReal: true,
+              source: 'BINANCE'
+            };
+            existing[key] = closePrice;
+            if (!existing.source || existing.source === 'SEMILLA') existing.source = 'BINANCE';
+            map.set(dateStr, existing);
+          });
+        };
+
+        mergeKlines(btcKlines, 'btc');
+        mergeKlines(bnbKlines, 'bnb');
+
+        rateHistory = Array.from(map.values());
+        persistHistory();
+        renderHistory();
+        if (showNotification) showToast('60D reales de BTC y BNB sincronizados');
+      } catch (e) {
+        console.warn('No se pudo sincronizar Binance klines:', e);
+        if (showNotification) showToast('Error al sincronizar klines de Binance');
+      } finally {
+        if (icon) setTimeout(() => icon.classList.remove('animate-spin-fast'), 300);
+      }
+    }
+
+    // Intenta cargar historial.json generado por GitHub Actions si existe
+    async function tryLoadExternalHistory(showNotification = false) {
+      try {
+        const res = await fetch('./historial.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('No historial.json');
+        const ext = await res.json();
+        if (!Array.isArray(ext) || ext.length === 0) throw new Error('Formato vacío');
+
+        const map = new Map(rateHistory.map(item => [item.date, { ...item }]));
+        ext.forEach(item => {
+          if (!item || !item.date) return;
+          const existing = map.get(item.date) || {};
+          map.set(item.date, {
+            ...existing,
+            ...item,
+            bcv: Number(Number(item.bcv ?? existing.bcv ?? currentRates.bcv).toFixed(2)),
+            eur: Number(Number(item.eur ?? existing.eur ?? currentRates.eur).toFixed(2)),
+            usdt: Number(Number(item.usdt ?? existing.usdt ?? currentRates.usdt).toFixed(2)),
+            btc: Number(Number(item.btc ?? existing.btc ?? currentRates.btc).toFixed(2)),
+            bnb: Number(Number(item.bnb ?? existing.bnb ?? currentRates.bnb).toFixed(2)),
+            isReal: true,
+            source: item.source || 'GH-AUTO'
+          });
+        });
+
+        rateHistory = Array.from(map.values());
+        persistHistory();
+        renderHistory();
+        if (showNotification) showToast(`Cargados ${ext.length} días desde historial.json`);
+      } catch (e) {
+        if (showNotification) showToast('No se encontró ./historial.json (usando localStorage)');
+      }
+    }
+<!-- ... existing code ... -->
+    // =========================================================================
+    // HISTORIAL DE 60 DÍAS, GRÁFICO SVG Y EXPORTACIÓN CSV/JSON
+    // =========================================================================
+    function saveTodayToHistory(showNotification = true, isReal = true, sourceLabel = 'REAL') {
+      const today = new Date().toISOString().split('T')[0];
+      const existingIdx = rateHistory.findIndex(r => r.date === today);
+      const entry = {
+        date: today,
+        bcv: Number(currentRates.bcv.toFixed(2)),
+        eur: Number(currentRates.eur.toFixed(2)),
+        usdt: Number(currentRates.usdt.toFixed(2)),
+        btc: Number(currentRates.btc.toFixed(2)),
+        bnb: Number(currentRates.bnb.toFixed(2)),
+        isReal,
+        source: isReal ? sourceLabel : 'SEMILLA'
+      };
+
+      if (existingIdx >= 0) {
+        rateHistory[existingIdx] = { ...rateHistory[existingIdx], ...entry };
+      } else {
+        rateHistory.push(entry);
+      }
+
+      persistHistory();
+      renderHistory();
+      if (showNotification) showToast('Registro de hoy guardado en historial');
+    }
+<!-- ... existing code ... -->
+        const src = item.source || (item.isReal ? 'REAL' : 'SEMILLA');
+        let realBadge = `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">SEMILLA</span>`;
+        if (src === 'REAL') {
+          realBadge = `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-usdt/15 text-usdt border border-usdt/30">REAL</span>`;
+        } else if (src === 'BINANCE') {
+          realBadge = `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-binance/15 text-binance border border-binance/30">BINANCE</span>`;
+        } else if (src === 'GH-AUTO') {
+          realBadge = `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-bcv/15 text-bcv border border-bcv/30">GH-AUTO</span>`;
+        }
+<!-- ... existing code ... -->
+    function copyWorkflowYaml() {
+      const yaml = document.getElementById('workflow-yaml').textContent;
+      copyTextToClipboard(yaml, 'Workflow YAML');
+    }
+
+    function switchTab(tabName) {
+      ['monitor', 'calculadora', 'historial', 'auto'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) {
+          if (t === tabName) sec.classList.remove('hidden');
+          else sec.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-binance bg-binance/10 transition'
+          : 'nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-slate-400 hover:text-white transition';
+      });
+
+      if (tabName === 'historial') renderHistory();
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRates();
+      renderHistory();
+      document.getElementById('calc-usdt').value = '100';
+      recalculateFrom('usdt');
+
+      // Conectar en tiempo real, cargar historial.json externo (si existe) y 60D reales de Binance
+      fetchAllLiveRates(false);
+      tryLoadExternalHistory(false);
+      syncBinance60DKlines(false);
+      startAutoRefresh();
+    });
+  </script>
+</body>
+</html>
