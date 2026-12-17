@@ -3,14 +3,8 @@ package com.cambiocripto.app
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.util.Log
-import android.webkit.ConsoleMessage
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.activity.OnBackPressedCallback
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -18,76 +12,48 @@ import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var webView: WebView
-
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        try {
+            WindowCompat.setDecorFitsSystemWindows(window, true)
 
-        webView = WebView(this)
-        setContentView(webView)
+            val webView = WebView(this)
+            setContentView(webView)
 
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(
-                systemBars.left,
-                systemBars.top,
-                systemBars.right,
-                systemBars.bottom
-            )
-            insets
-        }
-
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            cacheMode = WebSettings.LOAD_DEFAULT
-        }
-
-        webView.webViewClient = object : WebViewClient() {
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                super.onReceivedError(view, request, error)
-                Log.e("CambioCryptoWebView", "Error de red/recurso: ${error?.description}")
+            ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+                val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                view.setPadding(
+                    systemBars.left,
+                    systemBars.top,
+                    systemBars.right,
+                    systemBars.bottom
+                )
+                insets
             }
-        }
 
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
-                consoleMessage?.let {
-                    Log.d("CambioCryptoJS", "${it.message()} (${it.sourceId()}:${it.lineNumber()})")
-                }
-                return true
+            webView.settings.javaScriptEnabled = true
+            webView.settings.domStorageEnabled = true
+
+            val testHtml = """
+                <!DOCTYPE html>
+                <html lang="es">
+                <body style="background:#0b0e14;color:#f8fafc;font-family:sans-serif;padding:24px;">
+                  <h2>Prueba WebView OK</h2>
+                  <p>Si ves esto sin cerrarse, el contenedor WebView funciona.</p>
+                </body>
+                </html>
+            """.trimIndent()
+
+            webView.loadDataWithBaseURL(null, testHtml, "text/html", "utf-8", null)
+        } catch (ex: Throwable) {
+            Log.e("CambioCryptoCrash", "Error al iniciar MainActivity/WebView", ex)
+            val fallbackView = TextView(this).apply {
+                setPadding(48, 96, 48, 48)
+                text = "Error en arranque:\n${ex.javaClass.simpleName}: ${ex.message}"
             }
+            setContentView(fallbackView)
         }
-
-        webView.loadUrl("file:///android_asset/index.html")
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                webView.evaluateJavascript(
-                    "(function(){ return typeof window.handleAndroidBack === 'function' ? window.handleAndroidBack() : false; })()"
-                ) { result ->
-                    if (result == "true") {
-                        return@evaluateJavascript
-                    }
-                    if (webView.canGoBack()) {
-                        webView.goBack()
-                    } else {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                    }
-                }
-            }
-        })
     }
 }
