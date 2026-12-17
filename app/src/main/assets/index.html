@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CambioCrypto VE — Tasas BCV, USDT & BTC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            appbg: '#0b0e14',
+            cardbg: '#151922',
+            cardhover: '#1c222e',
+            borderdim: '#232a38',
+            binance: '#f3ba2f',
+            bcv: '#3b82f6',
+            euro: '#8b5cf6',
+            emeraldacc: '#10b981',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #05070a;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232a38;
+      border-radius: 9999px;
+    }
+    /* Ocultar flechas de inputs numéricos */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.2); }
+    }
+    .animate-live {
+      animation: pulse-live 1.8s infinite ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-fade {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once {
+      animation: spinOnce 0.6s ease-in-out;
+    }
+  </style>
+</head>
+<body class="flex justify-center items-start min-h-screen bg-[#05070a] sm:py-6">
+
+  <!-- Contenedor principal tipo teléfono móvil (centrado en escritorio) -->
+  <div id="app-shell" class="relative w-full max-w-[440px] min-h-screen sm:min-h-[820px] sm:max-h-[900px] bg-appbg flex flex-col sm:rounded-[36px] sm:border sm:border-borderdim sm:shadow-2xl sm:shadow-black/80 overflow-hidden">
+
+    <!-- HEADER SUPERIOR -->
+    <header class="sticky top-0 z-30 bg-appbg/90 backdrop-blur-md border-b border-borderdim px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-binance to-amber-600 flex items-center justify-center shadow-lg shadow-binance/20">
+          <!-- Icono SVG Logo -->
+          <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white leading-none">CambioCrypto <span class="text-binance">VE</span></h1>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span id="live-dot" class="w-2 h-2 rounded-full bg-emeraldacc animate-live"></span>
+            <span id="last-updated-text" class="text-[11px] text-slate-400 font-medium">En vivo • Hoy</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Botón toggle simulación en vivo -->
+        <button id="btn-toggle-live" onclick="toggleLiveSimulation()" title="Activar/Pausar simulación en vivo" class="p-2 rounded-xl bg-cardbg border border-borderdim text-emeraldacc hover:bg-cardhover transition active:scale-95">
+          <svg id="icon-live-bolt" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+        </button>
+        <!-- Botón editar tasas manualmente -->
+        <button onclick="openEditModal()" title="Editar tasas manualmente" class="p-2 rounded-xl bg-cardbg border border-borderdim text-slate-300 hover:text-white hover:bg-cardhover transition active:scale-95">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </button>
+        <!-- Botón refrescar -->
+        <button id="btn-refresh" onclick="simulateApiRefresh()" title="Actualizar tasas" class="p-2 rounded-xl bg-cardbg border border-borderdim text-slate-300 hover:text-binance hover:bg-cardhover transition active:scale-95">
+          <svg id="icon-refresh" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENIDO DESPLAZABLE -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+
+      <!-- ===================================== -->
+      <!-- PESTAÑA 1: TASAS (INICIO)             -->
+      <!-- ===================================== -->
+      <section id="tab-tasas" class="tab-fade space-y-4">
+
+        <!-- Tarjeta Resumen Brecha Cambiaria -->
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-[#19202e] to-cardbg border border-borderdim relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-28 h-28 bg-binance/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Brecha Cambiaria</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="gap-percent" class="text-3xl font-extrabold text-white tracking-tight">0.00%</h2>
+                <span id="gap-diff-bs" class="text-xs font-semibold text-binance">+0.00 Bs</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Diferencia entre USDT Binance P2P y Dólar BCV</p>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+              <span id="sim-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emeraldacc/15 text-emeraldacc border border-emeraldacc/30">
+                AUTO ON
+              </span>
+              <button onclick="switchTab('calculadora')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-binance text-slate-950 hover:bg-amber-400 transition active:scale-95">
+                Calcular →
+              </button>
+            </div>
+          </div>
+          <!-- Barra visual proporcional -->
+          <div class="mt-3.5 h-2 w-full bg-appbg rounded-full overflow-hidden flex">
+            <div id="gap-bar-bcv" class="h-full bg-bcv transition-all duration-500" style="width: 75%"></div>
+            <div id="gap-bar-spread" class="h-full bg-binance transition-all duration-500" style="width: 25%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1.5">
+            <span>Base BCV</span>
+            <span>Sobreprecio P2P</span>
+          </div>
+        </div>
+
+        <!-- Grid de Tasas Principales en Bs -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tasas en Bolívares (Bs.)</h3>
+            <span class="text-[11px] text-slate-500">Toca para copiar</span>
+          </div>
+
+          <!-- Dólar BCV -->
+          <div onclick="copyRate('Dólar BCV', currentRates.bcv, 'Bs')" class="group cursor-pointer rounded-2xl bg-cardbg border border-borderdim hover:border-bcv/60 p-4 flex items-center justify-between transition active:scale-[0.99]">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-bcv/15 border border-bcv/30 flex items-center justify-center text-bcv font-bold text-lg">
+                $
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-bold text-white text-sm">Dólar BCV</h4>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-bcv/15 text-bcv">OFICIAL</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Banco Central de Venezuela</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-lg font-extrabold text-white tabular-nums" id="rate-bcv">Bs. 0,00</p>
+              <p class="text-[11px] font-medium text-emeraldacc" id="var-bcv">+0.00% hoy</p>
+            </div>
+          </div>
+
+          <!-- Euro BCV -->
+          <div onclick="copyRate('Euro BCV', currentRates.eur, 'Bs')" class="group cursor-pointer rounded-2xl bg-cardbg border border-borderdim hover:border-euro/60 p-4 flex items-center justify-between transition active:scale-[0.99]">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-euro/15 border border-euro/30 flex items-center justify-center text-euro font-bold text-lg">
+                €
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-bold text-white text-sm">Euro BCV</h4>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-euro/15 text-euro">OFICIAL</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Referencia Europea oficial</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-lg font-extrabold text-white tabular-nums" id="rate-eur">Bs. 0,00</p>
+              <p class="text-[11px] font-medium text-emeraldacc" id="var-eur">+0.00% hoy</p>
+            </div>
+          </div>
+
+          <!-- USDT Binance P2P -->
+          <div onclick="copyRate('USDT Binance P2P', currentRates.usdt, 'Bs')" class="group cursor-pointer rounded-2xl bg-cardbg border border-borderdim hover:border-emeraldacc/60 p-4 flex items-center justify-between transition active:scale-[0.99]">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-emeraldacc/15 border border-emeraldacc/30 flex items-center justify-center text-emeraldacc font-bold text-base">
+                ₮
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-bold text-white text-sm">USDT (P2P)</h4>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-binance/15 text-binance">BINANCE</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Promedio compra/venta P2P</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-lg font-extrabold text-emeraldacc tabular-nums" id="rate-usdt">Bs. 0,00</p>
+              <p class="text-[11px] font-medium text-emeraldacc" id="var-usdt">+0.00% hoy</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mercado Cripto Global (Referencia Binance) -->
+        <div class="space-y-3 pt-1">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Cripto Global (Binance Spot)</h3>
+            <span class="text-[11px] text-binance font-medium">USD Ref.</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <!-- Bitcoin BTC/USD -->
+            <div onclick="copyRate('Bitcoin BTC/USD', currentRates.btc, 'USD')" class="cursor-pointer rounded-2xl bg-cardbg border border-borderdim hover:border-binance/60 p-3.5 transition active:scale-[0.98]">
+              <div class="flex items-center justify-between mb-2">
+                <div class="w-8 h-8 rounded-lg bg-binance/15 text-binance flex items-center justify-center font-extrabold text-sm">₿</div>
+                <span id="var-btc" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emeraldacc/15 text-emeraldacc">+0.0%</span>
+              </div>
+              <p class="text-xs text-slate-400 font-medium">Bitcoin (BTC)</p>
+              <p id="rate-btc" class="text-base font-extrabold text-white mt-0.5 tabular-nums">$0,00</p>
+            </div>
+
+            <!-- USDT/USD Paridad -->
+            <div onclick="copyRate('USDT/USD', currentRates.usdtUsd, 'USD')" class="cursor-pointer rounded-2xl bg-cardbg border border-borderdim hover:border-emeraldacc/60 p-3.5 transition active:scale-[0.98]">
+              <div class="flex items-center justify-between mb-2">
+                <div class="w-8 h-8 rounded-lg bg-emeraldacc/15 text-emeraldacc flex items-center justify-center font-extrabold text-sm">₮</div>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">PARIDAD</span>
+              </div>
+              <p class="text-xs text-slate-400 font-medium">USDT / USD</p>
+              <p id="rate-usdt-usd" class="text-base font-extrabold text-white mt-0.5 tabular-nums">$1.0002</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aviso de modo prototipo offline -->
+        <div class="rounded-xl bg-cardbg/60 border border-borderdim/70 px-3.5 py-2.5 flex items-center gap-2.5">
+          <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+          </svg>
+          <p class="text-[11px] text-slate-400 leading-snug">
+            Datos simulados con persistencia offline (<span class="text-slate-300 font-medium">localStorage</span>). Puedes editar cualquier tasa arriba o activar el modo en vivo.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- PESTAÑA 2: CALCULADORA BIDIRECCIONAL  -->
+      <!-- ===================================== -->
+      <section id="tab-calculadora" class="hidden tab-fade space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Calculadora</h2>
+            <p class="text-xs text-slate-400">Escribe en cualquier moneda para convertir al instante</p>
+          </div>
+          <button onclick="clearCalculator()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-cardbg border border-borderdim text-rose-400 hover:bg-rose-500/10 transition active:scale-95">
+            Limpiar
+          </button>
+        </div>
+
+        <!-- Botones rápidos -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <span class="text-[11px] text-slate-500 font-medium shrink-0">Sumar:</span>
+          <button onclick="addQuickAmount(10)" class="shrink-0 px-3 py-1.5 rounded-xl bg-cardbg border border-borderdim text-xs font-semibold text-white hover:border-binance/60 transition active:scale-95">+10</button>
+          <button onclick="addQuickAmount(50)" class="shrink-0 px-3 py-1.5 rounded-xl bg-cardbg border border-borderdim text-xs font-semibold text-white hover:border-binance/60 transition active:scale-95">+50</button>
+          <button onclick="addQuickAmount(100)" class="shrink-0 px-3 py-1.5 rounded-xl bg-cardbg border border-borderdim text-xs font-semibold text-white hover:border-binance/60 transition active:scale-95">+100</button>
+          <button onclick="addQuickAmount(500)" class="shrink-0 px-3 py-1.5 rounded-xl bg-cardbg border border-borderdim text-xs font-semibold text-white hover:border-binance/60 transition active:scale-95">+500</button>
+          <button onclick="addQuickAmount(1000)" class="shrink-0 px-3 py-1.5 rounded-xl bg-cardbg border border-borderdim text-xs font-semibold text-white hover:border-binance/60 transition active:scale-95">+1000</button>
+        </div>
+
+        <!-- Inputs bidireccionales -->
+        <div class="space-y-2.5">
+
+          <!-- USD BCV -->
+          <div class="rounded-2xl bg-cardbg border border-borderdim focus-within:border-bcv p-3.5 transition">
+            <div class="flex items-center justify-between mb-1">
+              <label for="calc-bcv" class="flex items-center gap-2 text-xs font-semibold text-bcv">
+                <span class="w-5 h-5 rounded-md bg-bcv/15 flex items-center justify-center font-bold">$</span>
+                Dólar BCV
+              </label>
+              <button onclick="copyInputVal('calc-bcv', 'USD BCV')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1">
+                Copiar
+              </button>
+            </div>
+            <input id="calc-bcv" type="number" step="any" placeholder="0.00" onfocus="activeCalcField='bcv'" oninput="recalculateFrom('bcv')"
+              class="w-full bg-transparent text-2xl font-extrabold text-white outline-none placeholder-slate-600 tabular-nums" />
+          </div>
+
+          <!-- USDT Binance -->
+          <div class="rounded-2xl bg-cardbg border border-borderdim focus-within:border-emeraldacc p-3.5 transition">
+            <div class="flex items-center justify-between mb-1">
+              <label for="calc-usdt" class="flex items-center gap-2 text-xs font-semibold text-emeraldacc">
+                <span class="w-5 h-5 rounded-md bg-emeraldacc/15 flex items-center justify-center font-bold">₮</span>
+                USDT (Binance P2P)
+              </label>
+              <button onclick="copyInputVal('calc-usdt', 'USDT')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1">
+                Copiar
+              </button>
+            </div>
+            <input id="calc-usdt" type="number" step="any" placeholder="0.00" onfocus="activeCalcField='usdt'" oninput="recalculateFrom('usdt')"
+              class="w-full bg-transparent text-2xl font-extrabold text-emeraldacc outline-none placeholder-slate-600 tabular-nums" />
+          </div>
+
+          <!-- Bolívares (Bs.) -->
+          <div class="rounded-2xl bg-cardbg border border-borderdim focus-within:border-binance p-3.5 transition">
+            <div class="flex items-center justify-between mb-1">
+              <label for="calc-bs" class="flex items-center gap-2 text-xs font-semibold text-binance">
+                <span class="w-5 h-5 rounded-md bg-binance/15 flex items-center justify-center font-bold text-[10px]">Bs</span>
+                Bolívares (VES)
+              </label>
+              <button onclick="copyInputVal('calc-bs', 'Bs')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1">
+                Copiar
+              </button>
+            </div>
+            <input id="calc-bs" type="number" step="any" placeholder="0.00" onfocus="activeCalcField='bs'" oninput="recalculateFrom('bs')"
+              class="w-full bg-transparent text-2xl font-extrabold text-white outline-none placeholder-slate-600 tabular-nums" />
+          </div>
+
+          <!-- Euro BCV -->
+          <div class="rounded-2xl bg-cardbg border border-borderdim focus-within:border-euro p-3.5 transition">
+            <div class="flex items-center justify-between mb-1">
+              <label for="calc-eur" class="flex items-center gap-2 text-xs font-semibold text-euro">
+                <span class="w-5 h-5 rounded-md bg-euro/15 flex items-center justify-center font-bold">€</span>
+                Euro BCV
+              </label>
+              <button onclick="copyInputVal('calc-eur', 'EUR BCV')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1">
+                Copiar
+              </button>
+            </div>
+            <input id="calc-eur" type="number" step="any" placeholder="0.00" onfocus="activeCalcField='eur'" oninput="recalculateFrom('eur')"
+              class="w-full bg-transparent text-2xl font-extrabold text-white outline-none placeholder-slate-600 tabular-nums" />
+          </div>
+
+          <!-- Bitcoin (BTC) -->
+          <div class="rounded-2xl bg-cardbg border border-borderdim focus-within:border-amber-500 p-3.5 transition">
+            <div class="flex items-center justify-between mb-1">
+              <label for="calc-btc" class="flex items-center gap-2 text-xs font-semibold text-amber-400">
+                <span class="w-5 h-5 rounded-md bg-amber-500/15 flex items-center justify-center font-bold">₿</span>
+                Bitcoin (BTC)
+              </label>
+              <button onclick="copyInputVal('calc-btc', 'BTC')" class="text-[11px] text-slate-400 hover:text-white flex items-center gap-1">
+                Copiar
+              </button>
+            </div>
+            <input id="calc-btc" type="number" step="any" placeholder="0.000000" onfocus="activeCalcField='btc'" oninput="recalculateFrom('btc')"
+              class="w-full bg-transparent text-2xl font-extrabold text-white outline-none placeholder-slate-600 tabular-nums" />
+          </div>
+        </div>
+
+        <!-- Botón de copiar resumen completo -->
+        <button onclick="copyFullCalculation()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-binance to-amber-500 text-slate-950 font-bold text-sm shadow-lg shadow-binance/20 hover:brightness-110 transition active:scale-[0.98] flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Copiar resumen de conversión
+        </button>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- PESTAÑA 3: HISTORIAL Y GRÁFICO        -->
+      <!-- ===================================== -->
+      <section id="tab-historial" class="hidden tab-fade space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Historial</h2>
+            <p class="text-xs text-slate-400">Evolución de tasas guardadas localmente</p>
+          </div>
+          <button onclick="saveTodayToHistory()" class="text-xs font-bold px-3 py-2 rounded-xl bg-emeraldacc text-slate-950 hover:bg-emerald-400 transition active:scale-95 shadow-lg shadow-emeraldacc/20">
+            + Guardar hoy
+          </button>
+        </div>
+
+        <!-- Gráfico SVG comparativo -->
+        <div class="rounded-2xl bg-cardbg border border-borderdim p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Tendencia (Bs.)</h3>
+            <div class="flex items-center gap-3 text-[10px] font-semibold">
+              <span class="flex items-center gap-1 text-emeraldacc"><i class="w-2 h-2 rounded-full bg-emeraldacc inline-block"></i> USDT</span>
+              <span class="flex items-center gap-1 text-euro"><i class="w-2 h-2 rounded-full bg-euro inline-block"></i> EUR</span>
+              <span class="flex items-center gap-1 text-bcv"><i class="w-2 h-2 rounded-full bg-bcv inline-block"></i> BCV</span>
+            </div>
+          </div>
+          <div id="chart-container" class="w-full h-44">
+            <!-- SVG inyectado dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Lista cronológica de tasas -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Registros Diarios</h3>
+            <span id="history-count" class="text-[11px] text-slate-500">0 días</span>
+          </div>
+          <div id="history-list" class="space-y-2">
+            <!-- Tarjetas generadas por JS -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR FIJA -->
+    <nav class="absolute bottom-0 left-0 right-0 z-30 bg-appbg/95 backdrop-blur-lg border-t border-borderdim px-3 py-2 flex items-center justify-around">
+      <button data-tab="tasas" onclick="switchTab('tasas')" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-binance bg-binance/10 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+        </svg>
+        <span class="text-[11px] font-semibold">Tasas</span>
+      </button>
+
+      <button data-tab="calculadora" onclick="switchTab('calculadora')" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-slate-400 hover:text-white transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>
+        </svg>
+        <span class="text-[11px] font-semibold">Calculadora</span>
+      </button>
+
+      <button data-tab="historial" onclick="switchTab('historial')" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-slate-400 hover:text-white transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+        </svg>
+        <span class="text-[11px] font-semibold">Historial</span>
+      </button>
+    </nav>
+
+    <!-- MODAL PARA EDITAR TASAS MANUALMENTE -->
+    <div id="edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div class="w-full max-w-[380px] rounded-3xl bg-cardbg border border-borderdim p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">Editar Tasas Manualmente</h3>
+          <button onclick="closeEditModal()" class="text-slate-400 hover:text-white p-1">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <p class="text-xs text-slate-400">Útil si no tienes conexión o deseas usar tu propia tasa de referencia.</p>
+
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-semibold text-bcv block mb-1">Dólar BCV (Bs.)</label>
+            <input id="edit-bcv" type="number" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl bg-appbg border border-borderdim text-white font-semibold outline-none focus:border-bcv" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-euro block mb-1">Euro BCV (Bs.)</label>
+            <input id="edit-eur" type="number" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl bg-appbg border border-borderdim text-white font-semibold outline-none focus:border-euro" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-emeraldacc block mb-1">USDT Binance P2P (Bs.)</label>
+            <input id="edit-usdt" type="number" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl bg-appbg border border-borderdim text-white font-semibold outline-none focus:border-emeraldacc" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-binance block mb-1">Bitcoin BTC / USD (Binance)</label>
+            <input id="edit-btc" type="number" step="1" class="w-full px-3.5 py-2.5 rounded-xl bg-appbg border border-borderdim text-white font-semibold outline-none focus:border-binance" />
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl bg-appbg border border-borderdim text-sm font-semibold text-slate-300 hover:bg-cardhover">Cancelar</button>
+          <button onclick="saveManualRates()" class="flex-1 py-2.5 rounded-xl bg-binance text-slate-950 text-sm font-bold hover:bg-amber-400">Guardar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACIONES -->
+    <div id="toast" class="pointer-events-none opacity-0 translate-y-4 transition-all duration-300 fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-binance/40 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 whitespace-nowrap">
+      <span class="w-2 h-2 rounded-full bg-binance"></span>
+      <span id="toast-msg">Notificación</span>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y CONSTANTES DE LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY_RATES = 'cambiocrypto_ve_current_rates_v1';
+    const STORAGE_KEY_HISTORY = 'cambiocrypto_ve_history_v1';
+
+    // Tasas iniciales simuladas realistas (editables por el usuario)
+    const DEFAULT_RATES = {
+      bcv: 51.80,
+      eur: 55.90,
+      usdt: 61.45,
+      btc: 96420.50,
+      usdtUsd: 1.0002,
+      updatedAt: new Date().toISOString()
+    };
+
+    // Historial precargado (últimos 10 días) para mostrar gráfico y variaciones offline
+    function generateDefaultHistory() {
+      const base = [
+        { daysAgo: 9, bcv: 49.10, eur: 53.02, usdt: 57.80, btc: 91200 },
+        { daysAgo: 8, bcv: 49.42, eur: 53.35, usdt: 58.15, btc: 92450 },
+        { daysAgo: 7, bcv: 49.85, eur: 53.80, usdt: 58.90, btc: 91800 },
+        { daysAgo: 6, bcv: 50.10, eur: 54.12, usdt: 59.30, btc: 93100 },
+        { daysAgo: 5, bcv: 50.45, eur: 54.48, usdt: 59.75, btc: 94250 },
+        { daysAgo: 4, bcv: 50.80, eur: 54.85, usdt: 60.10, btc: 93900 },
+        { daysAgo: 3, bcv: 51.12, eur: 55.20, usdt: 60.55, btc: 95120 },
+        { daysAgo: 2, bcv: 51.38, eur: 55.45, usdt: 60.90, btc: 95800 },
+        { daysAgo: 1, bcv: 51.60, eur: 55.70, usdt: 61.18, btc: 96100 },
+        { daysAgo: 0, bcv: 51.80, eur: 55.90, usdt: 61.45, btc: 96420 }
+      ];
+      const now = new Date();
+      return base.map(item => {
+        const d = new Date(now);
+        d.setDate(now.getDate() - item.daysAgo);
+        const dateStr = d.toISOString().split('T')[0];
+        return {
+          date: dateStr,
+          bcv: item.bcv,
+          eur: item.eur,
+          usdt: item.usdt,
+          btc: item.btc
+        };
+      });
+    }
+
+    let currentRates = loadRates();
+    let rateHistory = loadHistory();
+    let activeCalcField = 'usdt';
+    let liveSimulationEnabled = true;
+    let liveIntervalId = null;
+
+    // =========================================================================
+    // PERSISTENCIA OFFLINE (LOCALSTORAGE)
+    // =========================================================================
+    function loadRates() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RATES);
+        if (raw) return { ...DEFAULT_RATES, ...JSON.parse(raw) };
+      } catch (e) {
+        console.warn('Error leyendo tasas de localStorage', e);
+      }
+      return { ...DEFAULT_RATES };
+    }
+
+    function persistRates() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RATES, JSON.stringify(currentRates));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage', e);
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.warn('Error leyendo historial de localStorage', e);
+      }
+      const initial = generateDefaultHistory();
+      try { localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(initial)); } catch {}
+      return initial;
+    }
+
+    function persistHistory() {
+      try {
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(rateHistory));
+      } catch (e) {
+        console.warn('No se pudo guardar historial', e);
+      }
+    }
+
+    // =========================================================================
+    // FORMATEADORES Y UTILIDADES
+    // =========================================================================
+    function fmtBs(val) {
+      return 'Bs. ' + Number(val || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtUsd(val) {
+      return '$' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtTime(iso) {
+      const d = new Date(iso);
+      return d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function calcVariation(todayVal, prevVal) {
+      if (!prevVal || prevVal === 0) return 0;
+      return ((todayVal - prevVal) / prevVal) * 100;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function copyTextToClipboard(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} copiado: ${text}`);
+      } catch (e) {
+        showToast('No se pudo copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyRate(name, value, unit) {
+      const formatted = Number(value).toFixed(unit === 'USD' && value < 2 ? 4 : 2);
+      copyTextToClipboard(formatted, name);
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LA PESTAÑA "TASAS"
+    // =========================================================================
+    function renderRates() {
+      document.getElementById('rate-bcv').textContent = fmtBs(currentRates.bcv);
+      document.getElementById('rate-eur').textContent = fmtBs(currentRates.eur);
+      document.getElementById('rate-usdt').textContent = fmtBs(currentRates.usdt);
+      document.getElementById('rate-btc').textContent = fmtUsd(currentRates.btc);
+      document.getElementById('rate-usdt-usd').textContent = '$' + Number(currentRates.usdtUsd).toFixed(4);
+
+      document.getElementById('last-updated-text').textContent =
+        (liveSimulationEnabled ? 'En vivo • ' : 'Pausado • ') + fmtTime(currentRates.updatedAt);
+
+      // Brecha cambiaria USDT vs BCV
+      const diffBs = currentRates.usdt - currentRates.bcv;
+      const gapPct = (diffBs / currentRates.bcv) * 100;
+      document.getElementById('gap-percent').textContent = `${gapPct.toFixed(2)}%`;
+      document.getElementById('gap-diff-bs').textContent = `${diffBs >= 0 ? '+' : ''}${diffBs.toFixed(2)} Bs`;
+
+      const bcvShare = Math.max(20, Math.min(95, (currentRates.bcv / currentRates.usdt) * 100));
+      document.getElementById('gap-bar-bcv').style.width = `${bcvShare}%`;
+      document.getElementById('gap-bar-spread').style.width = `${Math.max(0, 100 - bcvShare)}%`;
+
+      // Variaciones contra el día anterior en historial
+      const prev = rateHistory.length >= 2 ? rateHistory[rateHistory.length - 2] : rateHistory[0];
+      updateVarLabel('var-bcv', calcVariation(currentRates.bcv, prev.bcv), 'hoy');
+      updateVarLabel('var-eur', calcVariation(currentRates.eur, prev.eur), 'hoy');
+      updateVarLabel('var-usdt', calcVariation(currentRates.usdt, prev.usdt), 'hoy');
+      updateVarLabel('var-btc', calcVariation(currentRates.btc, prev.btc), '');
+    }
+
+    function updateVarLabel(id, pct, suffix) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const sign = pct >= 0 ? '+' : '';
+      const arrow = pct >= 0 ? '▲ ' : '▼ ';
+      el.textContent = `${arrow}${sign}${pct.toFixed(2)}%${suffix ? ' ' + suffix : ''}`;
+      if (pct >= 0) {
+        el.classList.remove('text-rose-400', 'bg-rose-500/15');
+        el.classList.add('text-emeraldacc');
+        if (id === 'var-btc') el.classList.add('bg-emeraldacc/15');
+      } else {
+        el.classList.remove('text-emeraldacc', 'bg-emeraldacc/15');
+        el.classList.add('text-rose-400');
+        if (id === 'var-btc') el.classList.add('bg-rose-500/15');
+      }
+    }
+
+    // =========================================================================
+    // SIMULACIÓN EN VIVO Y ACTUALIZACIÓN MANUAL
+    // =========================================================================
+    function startLiveSimulation() {
+      if (liveIntervalId) clearInterval(liveIntervalId);
+      liveIntervalId = setInterval(() => {
+        if (!liveSimulationEnabled) return;
+        // Pequeña fluctuación realista tipo mercado cripto Binance
+        const btcDelta = (Math.random() - 0.49) * 180;
+        const usdtDelta = (Math.random() - 0.49) * 0.08;
+        const parityDelta = (Math.random() - 0.5) * 0.0004;
+
+        currentRates.btc = Math.max(10000, currentRates.btc + btcDelta);
+        currentRates.usdt = Math.max(currentRates.bcv, currentRates.usdt + usdtDelta);
+        currentRates.usdtUsd = Math.max(0.995, Math.min(1.005, currentRates.usdtUsd + parityDelta));
+        currentRates.updatedAt = new Date().toISOString();
+
+        persistRates();
+        renderRates();
+      }, 3500);
+    }
+
+    function toggleLiveSimulation() {
+      liveSimulationEnabled = !liveSimulationEnabled;
+      const badge = document.getElementById('sim-badge');
+      const dot = document.getElementById('live-dot');
+      const btn = document.getElementById('btn-toggle-live');
+      if (liveSimulationEnabled) {
+        badge.textContent = 'AUTO ON';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emeraldacc/15 text-emeraldacc border border-emeraldacc/30';
+        dot.classList.add('animate-live', 'bg-emeraldacc');
+        dot.classList.remove('bg-slate-500');
+        btn.classList.add('text-emeraldacc');
+        btn.classList.remove('text-slate-500');
+        showToast('Simulación en vivo activada');
+      } else {
+        badge.textContent = 'PAUSADO';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+        dot.classList.remove('animate-live', 'bg-emeraldacc');
+        dot.classList.add('bg-slate-500');
+        btn.classList.remove('text-emeraldacc');
+        btn.classList.add('text-slate-500');
+        showToast('Simulación en vivo pausada');
+      }
+      renderRates();
+    }
+
+    function simulateApiRefresh() {
+      const icon = document.getElementById('icon-refresh');
+      icon.classList.remove('spin-once');
+      void icon.offsetWidth; // Reiniciar animación
+      icon.classList.add('spin-once');
+
+      // Simular ligera actualización de todas las tasas
+      currentRates.bcv = Number((currentRates.bcv + (Math.random() - 0.45) * 0.15).toFixed(2));
+      currentRates.eur = Number((currentRates.eur + (Math.random() - 0.45) * 0.18).toFixed(2));
+      currentRates.usdt = Number((currentRates.usdt + (Math.random() - 0.45) * 0.25).toFixed(2));
+      currentRates.btc = Number((currentRates.btc + (Math.random() - 0.48) * 420).toFixed(2));
+      currentRates.updatedAt = new Date().toISOString();
+
+      persistRates();
+      renderRates();
+      recalculateFrom(activeCalcField);
+      showToast('Tasas actualizadas (simulación)');
+    }
+
+    // Modal de edición manual
+    function openEditModal() {
+      document.getElementById('edit-bcv').value = currentRates.bcv.toFixed(2);
+      document.getElementById('edit-eur').value = currentRates.eur.toFixed(2);
+      document.getElementById('edit-usdt').value = currentRates.usdt.toFixed(2);
+      document.getElementById('edit-btc').value = currentRates.btc.toFixed(2);
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    function saveManualRates() {
+      const bcv = parseFloat(document.getElementById('edit-bcv').value);
+      const eur = parseFloat(document.getElementById('edit-eur').value);
+      const usdt = parseFloat(document.getElementById('edit-usdt').value);
+      const btc = parseFloat(document.getElementById('edit-btc').value);
+
+      if (bcv > 0) currentRates.bcv = bcv;
+      if (eur > 0) currentRates.eur = eur;
+      if (usdt > 0) currentRates.usdt = usdt;
+      if (btc > 0) currentRates.btc = btc;
+      currentRates.updatedAt = new Date().toISOString();
+
+      persistRates();
+      renderRates();
+      recalculateFrom(activeCalcField);
+      closeEditModal();
+      showToast('Tasas manuales guardadas offline');
+    }
+
+    // =========================================================================
+    // CALCULADORA BIDIRECCIONAL
+    // =========================================================================
+    function recalculateFrom(source) {
+      const inputEl = document.getElementById(`calc-${source}`);
+      const rawVal = inputEl ? inputEl.value : '';
+      const val = parseFloat(rawVal);
+
+      if (!rawVal || isNaN(val)) {
+        ['bcv', 'usdt', 'bs', 'eur', 'btc'].forEach(f => {
+          if (f !== source) document.getElementById(`calc-${f}`).value = '';
+        });
+        return;
+      }
+
+      // Convertir todo primero a Bolívares (Bs.) como pivote
+      let totalBs = 0;
+      switch (source) {
+        case 'bs':
+          totalBs = val;
+          break;
+        case 'bcv':
+          totalBs = val * currentRates.bcv;
+          break;
+        case 'eur':
+          totalBs = val * currentRates.eur;
+          break;
+        case 'usdt':
+          totalBs = val * currentRates.usdt;
+          break;
+        case 'btc':
+          totalBs = val * currentRates.btc * currentRates.usdt;
+          break;
+      }
+
+      const bcvVal = totalBs / currentRates.bcv;
+      const eurVal = totalBs / currentRates.eur;
+      const usdtVal = totalBs / currentRates.usdt;
+      const btcVal = usdtVal / currentRates.btc;
+
+      if (source !== 'bs') document.getElementById('calc-bs').value = totalBs.toFixed(2);
+      if (source !== 'bcv') document.getElementById('calc-bcv').value = bcvVal.toFixed(2);
+      if (source !== 'eur') document.getElementById('calc-eur').value = eurVal.toFixed(2);
+      if (source !== 'usdt') document.getElementById('calc-usdt').value = usdtVal.toFixed(2);
+      if (source !== 'btc') document.getElementById('calc-btc').value = btcVal.toFixed(6);
+    }
+
+    function addQuickAmount(amount) {
+      const field = activeCalcField || 'usdt';
+      const el = document.getElementById(`calc-${field}`);
+      const current = parseFloat(el.value) || 0;
+      el.value = (current + amount).toFixed(field === 'btc' ? 6 : 2);
+      recalculateFrom(field);
+    }
+
+    function clearCalculator() {
+      ['bcv', 'usdt', 'bs', 'eur', 'btc'].forEach(f => {
+        document.getElementById(`calc-${f}`).value = '';
+      });
+      showToast('Calculadora limpia');
+    }
+
+    function copyInputVal(id, label) {
+      const val = document.getElementById(id).value;
+      if (!val) {
+        showToast('Nada que copiar todavía');
+        return;
+      }
+      copyTextToClipboard(val, label);
+    }
+
+    function copyFullCalculation() {
+      const bs = document.getElementById('calc-bs').value || '0.00';
+      const bcv = document.getElementById('calc-bcv').value || '0.00';
+      const usdt = document.getElementById('calc-usdt').value || '0.00';
+      const eur = document.getElementById('calc-eur').value || '0.00';
+      const btc = document.getElementById('calc-btc').value || '0.000000';
+      const summary = `💱 CambioCrypto VE\n• Bs.: ${bs}\n• USD BCV: $${bcv}\n• USDT (P2P): ${usdt}\n• EUR BCV: €${eur}\n• BTC: ${btc}`;
+      copyTextToClipboard(summary, 'Resumen');
+    }
+
+    // =========================================================================
+    // HISTORIAL Y GRÁFICO SVG
+    // =========================================================================
+    function saveTodayToHistory() {
+      const today = new Date().toISOString().split('T')[0];
+      const existingIdx = rateHistory.findIndex(r => r.date === today);
+      const entry = {
+        date: today,
+        bcv: Number(currentRates.bcv.toFixed(2)),
+        eur: Number(currentRates.eur.toFixed(2)),
+        usdt: Number(currentRates.usdt.toFixed(2)),
+        btc: Number(currentRates.btc.toFixed(0))
+      };
+
+      if (existingIdx >= 0) {
+        rateHistory[existingIdx] = entry;
+      } else {
+        rateHistory.push(entry);
+        // Ordenar cronológicamente
+        rateHistory.sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      persistHistory();
+      renderHistory();
+      renderRates();
+      showToast('Registro de hoy guardado en localStorage');
+    }
+
+    function renderHistory() {
+      renderSvgChart();
+      const listEl = document.getElementById('history-list');
+      document.getElementById('history-count').textContent = `${rateHistory.length} días`;
+
+      // Mostrar del más reciente al más antiguo
+      const reversed = [...rateHistory].reverse();
+      listEl.innerHTML = reversed.map((item, idx) => {
+        const prev = reversed[idx + 1] || item;
+        const usdtVar = calcVariation(item.usdt, prev.usdt);
+        const bcvVar = calcVariation(item.bcv, prev.bcv);
+        const usdtUp = usdtVar >= 0;
+        const bcvUp = bcvVar >= 0;
+
+        return `
+          <div class="rounded-2xl bg-cardbg border border-borderdim p-3.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between border-b border-borderdim/70 pb-2">
+              <span class="text-xs font-bold text-white">${item.date}</span>
+              <span class="text-[11px] font-semibold text-binance">BTC: $${Number(item.btc).toLocaleString('en-US')}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-appbg/60 rounded-xl p-2">
+                <p class="text-[10px] text-bcv font-semibold">BCV</p>
+                <p class="text-xs font-bold text-white tabular-nums mt-0.5">${Number(item.bcv).toFixed(2)}</p>
+                <p class="text-[10px] ${bcvUp ? 'text-emeraldacc' : 'text-rose-400'}">${bcvUp ? '▲' : '▼'} ${Math.abs(bcvVar).toFixed(2)}%</p>
+              </div>
+              <div class="bg-appbg/60 rounded-xl p-2">
+                <p class="text-[10px] text-euro font-semibold">EUR</p>
+                <p class="text-xs font-bold text-white tabular-nums mt-0.5">${Number(item.eur).toFixed(2)}</p>
+                <p class="text-[10px] text-slate-400">Bs.</p>
+              </div>
+              <div class="bg-appbg/60 rounded-xl p-2">
+                <p class="text-[10px] text-emeraldacc font-semibold">USDT</p>
+                <p class="text-xs font-bold text-emeraldacc tabular-nums mt-0.5">${Number(item.usdt).toFixed(2)}</p>
+                <p class="text-[10px] ${usdtUp ? 'text-emeraldacc' : 'text-rose-400'}">${usdtUp ? '▲' : '▼'} ${Math.abs(usdtVar).toFixed(2)}%</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSvgChart() {
+      const container = document.getElementById('chart-container');
+      const data = rateHistory.slice(-10); // últimos 10 días
+      if (data.length < 2) {
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-500">Se necesitan al menos 2 registros</div>`;
+        return;
+      }
+
+      const w = 360;
+      const h = 165;
+      const padL = 34, padR = 12, padT = 14, padB = 26;
+      const chartW = w - padL - padR;
+      const chartH = h - padT - padB;
+
+      const allVals = data.flatMap(d => [d.bcv, d.eur, d.usdt]);
+      const minVal = Math.floor(Math.min(...allVals) - 1);
+      const maxVal = Math.ceil(Math.max(...allVals) + 1);
+      const range = Math.max(1, maxVal - minVal);
+
+      const xPos = i => padL + (i / (data.length - 1)) * chartW;
+      const yPos = v => padT + chartH - ((v - minVal) / range) * chartH;
+
+      const makePath = key => data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i).toFixed(1)} ${yPos(d[key]).toFixed(1)}`).join(' ');
+
+      const gridLines = [0, 0.5, 1].map(t => {
+        const y = padT + t * chartH;
+        const val = maxVal - t * range;
+        return `
+          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#232a38" stroke-dasharray="3 3" stroke-width="1"/>
+          <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748b">${val.toFixed(0)}</text>
+        `;
+      }).join('');
+
+      const xLabels = data.map((d, i) => {
+        if (i !== 0 && i !== Math.floor(data.length / 2) && i !== data.length - 1) return '';
+        const shortDate = d.date.slice(5);
+        return `<text x="${xPos(i)}" y="${h - 6}" text-anchor="middle" font-size="9" fill="#64748b">${shortDate}</text>`;
+      }).join('');
+
+      const dots = (key, color) => data.map((d, i) =>
+        `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(d[key]).toFixed(1)}" r="2.6" fill="${color}" stroke="#151922" stroke-width="1.2"/>`
+      ).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+          ${gridLines}
+          ${xLabels}
+          <path d="${makePath('bcv')}" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${makePath('eur')}" fill="none" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${makePath('usdt')}" fill="none" stroke="#10b981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          ${dots('bcv', '#3b82f6')}
+          ${dots('eur', '#8b5cf6')}
+          ${dots('usdt', '#10b981')}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN POR PESTAÑAS
+    // =========================================================================
+    function switchTab(tabName) {
+      ['tasas', 'calculadora', 'historial'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          sec.classList.remove('hidden');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        if (isActive) {
+          btn.className = 'nav-btn flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-binance bg-binance/10 transition';
+        } else {
+          btn.className = 'nav-btn flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-slate-400 hover:text-white transition';
+        }
+      });
+
+      if (tabName === 'historial') {
+        renderHistory();
+      }
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRates();
+      renderHistory();
+      // Valor inicial de ejemplo en calculadora
+      document.getElementById('calc-usdt').value = '100';
+      recalculateFrom('usdt');
+      startLiveSimulation();
+    });
+  </script>
+</body>
+</html>
